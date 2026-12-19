@@ -8,7 +8,7 @@ av-sync - Synchronize stacked branches with GitHub
 
 ```synopsis
 av sync [--all | --current] [--push=(yes|no|ask)] [--prune=(yes|no|ask)]
-        [--rebase-to-trunk] [--continue | --abort | --skip]
+        [--no-verify] [--rebase-to-trunk] [--continue | --abort | --skip]
 ```
 
 ## DESCRIPTION
@@ -75,6 +75,12 @@ branches.)
 `--push=(yes|no|ask)`
 : Push the changes to the remote. If `ask`, it prompts to you when push is
 needed. Default is `ask`.
+
+`--no-verify`
+: Skip Git's `pre-push` hook for every push in this invocation of `av sync`.
+For example, run `av sync --no-verify`. Push confirmation, `pre-av-sync`, and
+rebase hooks are unchanged. To skip the hook when resuming an interrupted sync,
+pass the flag again with `av sync --continue --no-verify`.
 
 `--prune=(yes|no|ask)`
 : Delete the merged branches. If `ask`, it prompts to you when there's a merged
