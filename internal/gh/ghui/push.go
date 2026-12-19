@@ -64,6 +64,7 @@ func NewGitHubPushModel(
 	db meta.DB,
 	client *gh.Client,
 	pushFlag string,
+	noVerify bool,
 	targetBranches []plumbing.ReferenceName,
 	onDone func() tea.Cmd,
 ) *GitHubPushModel {
@@ -79,6 +80,7 @@ func NewGitHubPushModel(
 		client:              client,
 		makeDraftBeforePush: makeDraftBeforePush,
 		pushFlag:            pushFlag,
+		noVerify:            noVerify,
 		targetBranches:      targetBranches,
 		spinner:             spinner.New(spinner.WithSpinner(spinner.Dot)),
 		help:                help.New(),
@@ -99,6 +101,7 @@ type GitHubPushModel struct {
 	client              *gh.Client
 	makeDraftBeforePush bool
 	pushFlag            string
+	noVerify            bool
 	targetBranches      []plumbing.ReferenceName
 	spinner             spinner.Model
 	help                help.Model
@@ -304,6 +307,9 @@ func (vm *GitHubPushModel) runGitPush() error {
 		}
 		chunk := vm.pushCandidates[start:end]
 		pushArgs := []string{"push", vm.repo.GetRemoteName(), "--atomic"}
+		if vm.noVerify {
+			pushArgs = append(pushArgs, "--no-verify")
+		}
 		for _, branch := range chunk {
 			// Do a compare-and-swap to be strict on what we show as a difference.
 			pushArgs = append(
