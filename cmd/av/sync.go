@@ -34,6 +34,7 @@ var syncFlags struct {
 	Continue         bool
 	Skip             bool
 	Push             string
+	NoVerify         bool
 	Prune            string
 	FastForwardTrunk bool
 }
@@ -284,6 +285,7 @@ func (vm *syncViewModel) initPushBranches() tea.Cmd {
 		vm.db,
 		vm.client,
 		vm.state.Push,
+		syncFlags.NoVerify,
 		vm.state.TargetBranches,
 		vm.initPruneBranches,
 	))
@@ -518,6 +520,10 @@ func init() {
 	syncCmd.Flags().StringVar(
 		&syncFlags.Push, "push", "ask",
 		"push the rebased branches to the remote repository\n(ask|yes|no)",
+	)
+	syncCmd.Flags().BoolVar(
+		&syncFlags.NoVerify, "no-verify", false,
+		"skip Git's pre-push hook for every push during this invocation of av sync",
 	)
 	syncCmd.Flags().StringVar(
 		&syncFlags.Prune, "prune", "ask",
