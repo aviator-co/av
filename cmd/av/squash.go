@@ -104,8 +104,9 @@ func runSquash(ctx context.Context, repo *git.Repo, db meta.DB) error {
 				err = errors.Errorf("%v\n%s", err, stderr)
 			}
 		}
-		// Undo the reset above so that the original commits stay on the branch.
-		if _, resetErr := repo.Git(ctx, "reset", "--soft", originalHead); resetErr != nil {
+		// Undo the reset above so that the original commits stay on the branch. A hook
+		// may have staged its edits, so reset the index too and leave them unstaged.
+		if _, resetErr := repo.Git(ctx, "reset", "--mixed", originalHead); resetErr != nil {
 			return errors.Errorf(
 				"%v\ncannot restore the branch to its original commit %s: %v",
 				err,

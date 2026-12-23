@@ -21,6 +21,18 @@ cmp stdout $WORK/original-head
 exec git status --porcelain
 ! stdout .
 
+# Edits staged by a failing hook are kept, but not left staged.
+cp $WORK/pre-commit-staging .git/hooks/pre-commit
+chmod 755 .git/hooks/pre-commit
+! exec av squash
+stderr 'fixed file2.txt'
+exec git rev-parse feature-branch
+cmp stdout $WORK/original-head
+exec git status --porcelain
+stdout '^ M file2.txt$'
+grep 'rewritten' file2.txt
+exec git restore file2.txt
+
 # Squash works once the hook passes.
 rm .git/hooks/pre-commit
 exec av squash
@@ -31,4 +43,10 @@ stdout '^1$'
 -- pre-commit --
 #!/bin/sh
 echo 'lint error in file2.txt'
+exit 1
+-- pre-commit-staging --
+#!/bin/sh
+echo rewritten >file2.txt
+git add file2.txt
+echo 'fixed file2.txt'
 exit 1
