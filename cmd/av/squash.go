@@ -4,12 +4,15 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"os/exec"
+	"strings"
 
 	"emperror.dev/errors"
 	"github.com/aviator-co/av/internal/actions"
 	"github.com/aviator-co/av/internal/git"
 	"github.com/aviator-co/av/internal/meta"
 	"github.com/aviator-co/av/internal/utils/colors"
+	"github.com/aviator-co/av/internal/utils/errutils"
 	"github.com/shurcooL/githubv4"
 	"github.com/spf13/cobra"
 )
@@ -83,6 +86,10 @@ func runSquash(ctx context.Context, repo *git.Repo, db meta.DB) error {
 	}
 
 	firstCommitHash := commitIDs[0]
+	originalHead, err := repo.RevParse(ctx, &git.RevParse{Rev: "HEAD"})
+	if err != nil {
+		return err
+	}
 
 	// Reset to the first commit, so that we can squash all commits into it
 	if _, err := repo.Git(ctx, "reset", "--soft", firstCommitHash); err != nil {
@@ -91,6 +98,21 @@ func runSquash(ctx context.Context, repo *git.Repo, db meta.DB) error {
 
 	amendMessage, err := repo.Git(ctx, "commit", "--amend", "--no-edit")
 	if err != nil {
+		// Surface the git stderr, which includes the output of the commit hooks.
+		if exiterr, ok := errutils.As[*exec.ExitError](err); ok {
+			if stderr := strings.TrimSpace(string(exiterr.Stderr)); stderr != "" {
+				err = errors.Errorf("%v\n%s", err, stderr)
+			}
+		}
+		// Undo the reset above so that the original commits stay on the branch.
+		if _, resetErr := repo.Git(ctx, "reset", "--soft", originalHead); resetErr != nil {
+			return errors.Errorf(
+				"%v\ncannot restore the branch to its original commit %s: %v",
+				err,
+				originalHead,
+				resetErr,
+			)
+		}
 		return err
 	}
 
