@@ -1,0 +1,52 @@
+# Test that a failing pre-commit hook is reported and leaves the branch as is.
+exec git fetch
+
+commit-file base.txt 'base commit'
+
+exec av branch feature-branch
+commit-file file1.txt content1 'first commit'
+commit-file file2.txt content2 'second commit'
+exec git rev-parse HEAD
+cp stdout $WORK/original-head
+
+cp $WORK/pre-commit .git/hooks/pre-commit
+chmod 755 .git/hooks/pre-commit
+! exec av squash
+stderr 'Failed to squash'
+stderr 'lint error in file2.txt'
+
+# The original commits are still on the branch and the working tree is clean.
+exec git rev-parse feature-branch
+cmp stdout $WORK/original-head
+exec git status --porcelain
+! stdout .
+
+# Edits staged by a failing hook are kept, but not left staged.
+cp $WORK/pre-commit-staging .git/hooks/pre-commit
+chmod 755 .git/hooks/pre-commit
+! exec av squash
+stderr 'fixed file2.txt'
+exec git rev-parse feature-branch
+cmp stdout $WORK/original-head
+exec git status --porcelain
+stdout '^ M file2.txt$'
+grep 'rewritten' file2.txt
+exec git restore file2.txt
+
+# Squash works once the hook passes.
+rm .git/hooks/pre-commit
+exec av squash
+stderr 'Successfully squashed 2 commits'
+exec git rev-list --count feature-branch ^main
+stdout '^1$'
+
+-- pre-commit --
+#!/bin/sh
+echo 'lint error in file2.txt'
+exit 1
+-- pre-commit-staging --
+#!/bin/sh
+echo rewritten >file2.txt
+git add file2.txt
+echo 'fixed file2.txt'
+exit 1
