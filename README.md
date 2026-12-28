@@ -151,8 +151,8 @@ yay av-cli
 Add Aviator to your APT repositories.
 
 ```sh
-echo "deb [trusted=yes] https://apt.fury.io/aviator/ /" > \
-/etc/apt/sources.list.d/fury.list
+echo "deb [trusted=yes] https://apt.fury.io/aviator/ /" | \
+sudo tee /etc/apt/sources.list.d/fury.list
 ```
 
 And then apt install.
