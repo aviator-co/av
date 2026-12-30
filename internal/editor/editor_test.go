@@ -41,6 +41,13 @@ func TestEditor(t *testing.T) {
 			out:         "Hello world!  \n\nBonjour le monde!  \n",
 			eolcomments: true,
 		},
+		{
+			name:        "eolcomments with the prefix inside a word",
+			command:     "true",
+			in:          "fix%%1 %% One\n100%%%\t%% Two\nplain%%\n",
+			out:         "fix%%1 \n100%%%\t\nplain%%\n",
+			eolcomments: true,
+		},
 	} {
 		res, err := Launch(t.Context(), nil, Config{
 			Text:              tt.in,
