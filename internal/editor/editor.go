@@ -23,7 +23,9 @@ type Config struct {
 	// The prefix used to identify comments in the text.
 	CommentPrefix string
 	// If true, strip comments from the end of lines. If false, only whole lines
-	// that are comments will be stripped.
+	// that are comments will be stripped. An end-of-line comment must follow
+	// whitespace, so that the prefix can appear inside a word (such as a
+	// branch name like "fix#123").
 	EndOfLineComments bool
 	// The editor command to be used.
 	// If empty, the git default editor will be used.
@@ -117,10 +119,20 @@ func parseResult(path string, config Config) (string, error) {
 		// This currently doesn't include any way to escape comments, but that's
 		// probably fine for us for now.
 		if config.EndOfLineComments {
-			line, _, _ = strings.Cut(line, config.CommentPrefix)
+			line = stripEndOfLineComment(line, config.CommentPrefix)
 		}
 		res.WriteString(line)
 		res.WriteByte('\n')
 	}
 	return res.String(), nil
+}
+
+// stripEndOfLineComment removes the comment at the end of the line, if any.
+func stripEndOfLineComment(line, prefix string) string {
+	for i := range line {
+		if strings.HasPrefix(line[i:], prefix) && (i == 0 || line[i-1] == ' ' || line[i-1] == '\t') {
+			return line[:i]
+		}
+	}
+	return line
 }
