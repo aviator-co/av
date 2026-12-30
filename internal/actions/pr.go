@@ -502,7 +502,7 @@ var prBodyTemplate = template.Must(
 )
 
 func readDefaultPullRequestTemplate(repo *git.Repo) string {
-	for _, dir := range []string{"", ".github", "data"} {
+	for _, dir := range []string{"", ".github", "docs", "data"} {
 		for _, f := range []string{
 			"PULL_REQUEST_TEMPLATE.md",
 			"pull_request_template.md",
